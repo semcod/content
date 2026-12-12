@@ -5,10 +5,45 @@ Osobna usługa (nie część Portal Hub): uruchamia **allowlistowane** polecenia
 
 ```
 GET /                 strona z listą widoków i treścią wybranego
-GET /api/commands     katalog widoków (nazwa, argv, typ) + stan CLI
-GET /api/run/<name>   wynik jednego widoku (JSON, cache 20 s)
+GET /api/commands     katalog widoków (nazwa, argv, typ, sensitive) + stan CLI + polityka dostępu
+GET /api/run/<name>   wynik jednego widoku (JSON, cache 20 s) — zapisywany w audycie
+GET /api/audit        ostatnie wpisy audytu (?limit=N, domyślnie 50)
 GET /healthz          liveness
 ```
+
+## Dostęp: loopback zawsze, LAN tylko z tokenem
+
+Domyślnie usługa słucha na `127.0.0.1`. Otwarcie na sieć lokalną to **dwie**
+rzeczy naraz:
+
+```bash
+CONTENT_BIND=0.0.0.0 CONTENT_ALLOW_LAN=1 CONTENT_TOKEN=<sekret> content serve
+```
+
+| Klient | `CONTENT_ALLOW_LAN` | `CONTENT_TOKEN` + `X-Content-Token` | Wynik |
+| --- | --- | --- | --- |
+| `127.0.0.1` | — | — | 200 (`loopback`) |
+| `192.168.*` / `10.*` / `172.*` / `100.*` | `0` | — | `403 CONTENT-ACCESS-001` |
+| sieć lokalna | `1` | brak `CONTENT_TOKEN` | `403 CONTENT-ACCESS-002` |
+| sieć lokalna | `1` | zły lub brak nagłówka | `403 CONTENT-ACCESS-003` |
+| sieć lokalna | `1` | poprawny nagłówek | 200 (`lan+token`) |
+| adres publiczny | dowolny | dowolny | `403 CONTENT-ACCESS-001` |
+
+Sam `CONTENT_ALLOW_LAN=1` **nie** otwiera usługi — bez tokenu LAN jest odrzucany,
+więc skarbiec nie może przypadkiem stać się publiczny.
+
+## Audyt odczytów
+
+Każde żądanie widoku trafia do `~/.local/state/content/audit.jsonl`:
+
+```json
+{"at":"2026-12-12T14:41:07","kind":"view","view":"secrets","client":"127.0.0.1",
+ "access":"loopback","status":200,"ok":true,"cached":false,"sensitive":true}
+```
+
+Odrzucenia mają `"kind":"denied"` z kodem (`CONTENT-ACCESS-00X`) i powodem. Log
+rotuje się do `audit.jsonl.1` po przekroczeniu `CONTENT_AUDIT_MAX_BYTES`
+(domyślnie 4 MiB), a `GET /api/audit?limit=N` zwraca ostatnie wpisy (maks. 500).
 
 ## Widoki
 

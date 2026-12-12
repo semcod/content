@@ -34,13 +34,19 @@ COMMANDS: dict[str, tuple[list[str], str, str]] = {
 }
 
 
+#: views whose content names secrets, grants or keys; the page marks them and the
+#: audit log records that a sensitive view was read
+SENSITIVE = {"secrets", "tokens", "grants", "ssh", "ssh-table", "audit"}
+
+
 def catalog() -> dict:
     """What this service publishes, and whether the CLI is reachable."""
     binary = shutil.which(CLI) or (CLI if os.path.isabs(CLI) and os.path.exists(CLI) else None)
     return {
         "schema": "wellmanifest.content/catalog/v1",
         "cli": {"command": CLI, "resolved": binary, "available": bool(binary)},
-        "commands": [{"name": name, "title": title, "kind": kind, "argv": argv}
+        "commands": [{"name": name, "title": title, "kind": kind, "argv": argv,
+                      "sensitive": name in SENSITIVE}
                      for name, (argv, title, kind) in COMMANDS.items()],
     }
 
