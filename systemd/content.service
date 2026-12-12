@@ -1,0 +1,15 @@
+[Unit]
+Description=Content — allowlistowane widoki lockerless (skarbiec jako treść)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=CONTENT_PORT=18882
+Environment=CONTENT_BIND=127.0.0.1
+Environment=CONTENT_TIMEOUT=25
+ExecStart=/home/tom/.local/share/content/venv/bin/content serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
