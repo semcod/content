@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "content"
-version = "0.1.0"
+version = "0.2.0"
 description = "Content service: allowlisted lockerless commands published over HTTP and JSON"
 readme = "README.md"
 requires-python = ">=3.10"
